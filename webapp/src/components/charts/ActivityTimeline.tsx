@@ -43,6 +43,15 @@ export default function ActivityTimeline({ users, monthlyTotals }: Props) {
   const [dragStart, setDragStart] = useState<string>('');
   const [dragEnd, setDragEnd]     = useState<string>('');
   const [filtered, setFiltered]   = useState<{ start: string; end: string } | null>(null);
+  const [hidden, setHidden]       = useState<Set<string>>(new Set());
+
+  function toggleSeries(key: string) {
+    setHidden(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  }
 
   const months = Object.keys(monthlyTotals).sort();
   const realUsers = users.filter(u => !u.isBot);
@@ -119,13 +128,21 @@ export default function ActivityTimeline({ users, monthlyTotals }: Props) {
             content={<CustomTooltip formatMonth={formatMonth} order={order} />}
             wrapperStyle={{ zIndex: 50 }}
           />
-          <Legend formatter={name => <span style={{ color: '#dcddde' }}>{name}</span>} />
+          <Legend
+            onClick={data => toggleSeries(data.dataKey as string)}
+            formatter={name => (
+              <span style={{ color: hidden.has(name as string) ? '#4b5563' : '#dcddde', cursor: 'pointer' }}>
+                {name}
+              </span>
+            )}
+          />
           <Line type="monotone" dataKey="Total"
             stroke="#ffffff" strokeWidth={2} strokeDasharray="4 2"
-            dot={false} isAnimationActive={false} />
+            dot={false} isAnimationActive={false} hide={hidden.has('Total')} />
           {realUsers.map(u => (
             <Line key={u.id} type="monotone" dataKey={u.nickname}
-              stroke={u.color} strokeWidth={2} dot={false} isAnimationActive={false} />
+              stroke={u.color} strokeWidth={2} dot={false} isAnimationActive={false}
+              hide={hidden.has(u.nickname)} />
           ))}
           {selecting && dragStart && dragEnd && (
             <ReferenceArea x1={dragStart} x2={dragEnd} fill="#6366f1" fillOpacity={0.15} stroke="#6366f1" strokeOpacity={0.4} />

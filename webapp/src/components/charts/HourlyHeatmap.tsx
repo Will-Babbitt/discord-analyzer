@@ -37,6 +37,15 @@ function getLabels(view: View): string[] {
 export default function ActivityHeatmap({ users }: Props) {
   const [view, setView]       = useState<View>('hour');
   const [display, setDisplay] = useState<Display>('heatmap');
+  const [hidden, setHidden]   = useState<Set<string>>(new Set());
+
+  function toggleSeries(key: string) {
+    setHidden(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  }
 
   const realUsers = users.filter(u => !u.isBot);
   const labels = getLabels(view);
@@ -131,9 +140,17 @@ export default function ActivityHeatmap({ users }: Props) {
               labelStyle={{ color: '#dcddde' }}
               wrapperStyle={{ zIndex: 50 }}
             />
-            <Legend formatter={name => <span style={{ color: '#dcddde' }}>{name}</span>} />
+            <Legend
+              onClick={data => toggleSeries(data.dataKey as string)}
+              formatter={name => (
+                <span style={{ color: hidden.has(name as string) ? '#4b5563' : '#dcddde', cursor: 'pointer' }}>
+                  {name}
+                </span>
+              )}
+            />
             {realUsers.map(u => (
-              <Bar key={u.id} dataKey={u.nickname} fill={u.color} stackId="a" isAnimationActive={false} />
+              <Bar key={u.id} dataKey={u.nickname} fill={u.color} stackId="a"
+                isAnimationActive={false} hide={hidden.has(u.nickname)} />
             ))}
           </BarChart>
         </ResponsiveContainer>
