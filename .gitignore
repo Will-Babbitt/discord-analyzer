@@ -1,0 +1,6 @@
+exports/
+*.json
+DiscordChatExporter.Cli.osx-arm64/
+webapp/node_modules/
+webapp/dist/
+.DS_Store
