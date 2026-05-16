@@ -31,7 +31,7 @@ export interface DiscordMessage {
   attachments: unknown[];
   embeds: unknown[];
   reactions: DiscordReaction[];
-  mentions: unknown[];
+  mentions: { id: string }[];
 }
 
 export interface DiscordExport {

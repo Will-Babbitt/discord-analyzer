@@ -1,5 +1,26 @@
 import { DiscordAuthor } from '../types/discord';
 
+// Name/nickname patterns used to detect mentions in message content.
+// Keyed by canonicalId. Each regex is tested case-insensitively with word boundaries.
+export const MENTION_PATTERNS: Record<string, RegExp> = {
+  will:    /\b(cue|cue99)\b/i,
+  murray:  /\b(murray|haskol)\b/i,
+  spencer: /\b(spencer|killdey)\b/i,
+  greg:    /\b(greg|glop)\b/i,
+  joey:    /\b(joey|northyew)\b/i,
+  brendan: /\b(brendan)\b/i,
+};
+
+// Discord author IDs per canonical user — used to detect @mention pings in msg.mentions
+export const CANONICAL_IDS: Record<string, string[]> = {
+  will:    ['156927551766265856'],
+  murray:  ['156933061240553473'],
+  spencer: ['156929947678670848'],
+  greg:    ['156956701780738049'],
+  joey:    ['156934377010495488'],
+  brendan: ['456226577798135808', '883157591109279794'],
+};
+
 export interface UserIdentity {
   canonicalId: string;
   displayName: string;
@@ -16,6 +37,7 @@ const ID_MAP: Record<string, UserIdentity> = {
   '156956701780738049': { canonicalId: 'greg',    displayName: 'Greg',    color: '#1ABC9C' }, // gloppygamer
   '156934377010495488': { canonicalId: 'joey',    displayName: 'Joey',    color: '#C920DD' }, // northyew
   '456226577798135808': { canonicalId: 'brendan', displayName: 'Brendan', color: '#F1C40F' }, // deleted (2016 ban)
+  '883157591109279794': { canonicalId: 'brendan', displayName: 'Brendan', color: '#F1C40F' }, // brendan1832 (2021+)
 };
 
 const BOTS: UserIdentity    = { canonicalId: 'bots',    displayName: 'Bots',    color: '#95A5A6' };

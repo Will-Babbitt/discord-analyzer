@@ -3,6 +3,7 @@ import UserCard from './UserCard';
 import MessageShare from './charts/MessageShare';
 import ActivityTimeline from './charts/ActivityTimeline';
 import HourlyHeatmap from './charts/HourlyHeatmap';
+import MentionMatrix from './charts/MentionMatrix';
 
 interface Props {
   stats: OverallStats;
@@ -64,6 +65,11 @@ export default function Dashboard({ stats, years, selectedYear, onYearChange, on
       {/* Heatmap */}
       <div className="mb-6">
         <HourlyHeatmap users={stats.users} />
+      </div>
+
+      {/* Mention matrix */}
+      <div className="mb-6">
+        <MentionMatrix matrix={stats.mentionMatrix} pingMatrix={stats.pingMatrix} users={stats.users} />
       </div>
 
       {/* Per-user cards */}

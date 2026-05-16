@@ -9,6 +9,31 @@ interface Props {
 
 const RANK_MEDALS = ['🥇', '🥈', '🥉'];
 
+function formatDate(iso: string) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function StatPill({ label, value, tooltip }: { label: string; value: string; tooltip?: string }) {
+  return (
+    <div className={`relative group bg-gray-700/50 rounded-lg px-3 py-2 ${tooltip ? 'cursor-help' : ''}`}>
+      <p className="text-gray-400 text-xs">{label}</p>
+      <p className="text-white text-sm font-medium">{value}</p>
+      {tooltip && (
+        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 pointer-events-none
+          opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+          <div className="bg-gray-900 border border-gray-700 text-gray-300 text-xs rounded-lg px-3 py-2
+            whitespace-nowrap shadow-xl max-w-[220px] text-center leading-snug">
+            {tooltip}
+          </div>
+          <div className="w-2 h-2 bg-gray-900 border-r border-b border-gray-700 rotate-45
+            mx-auto -mt-1" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function UserCard({ user, rank, totalMessages }: Props) {
   const pct = ((user.messageCount / totalMessages) * 100).toFixed(1);
   const peakHour = user.hourlyActivity.indexOf(Math.max(...user.hourlyActivity));
@@ -17,9 +42,15 @@ export default function UserCard({ user, rank, totalMessages }: Props) {
     return `${h}:00 ${peakHour < 12 ? 'AM' : 'PM'}`;
   })();
 
-  const truncated = user.longestMessage.length > 120
-    ? user.longestMessage.slice(0, 120) + '…'
-    : user.longestMessage;
+  const streakTooltip = user.streakStart && user.streakEnd && user.longestStreak > 1
+    ? `${formatDate(user.streakStart)} – ${formatDate(user.streakEnd)}`
+    : undefined;
+
+  const bestDayTooltip = user.bestDayDate
+    ? formatDate(user.bestDayDate)
+    : undefined;
+
+  const vocabTooltip = undefined;
 
   return (
     <div className="bg-gray-800 rounded-xl p-5 flex flex-col gap-4"
@@ -33,18 +64,21 @@ export default function UserCard({ user, rank, totalMessages }: Props) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-bold text-white text-base truncate">{user.nickname}</span>
-            {rank < 3 && <span className="text-base">{RANK_MEDALS[rank]}</span>}
+            {!user.isBot && rank < 3 && <span className="text-base">{RANK_MEDALS[rank]}</span>}
           </div>
           <p className="text-gray-400 text-xs">{user.messageCount.toLocaleString()} messages · {pct}% of chat</p>
         </div>
       </div>
 
       {/* Stat pills */}
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <Stat label="Avg length" value={`${user.avgMessageLength} chars`} />
-        <Stat label="Peak hour" value={peakLabel} />
-        <Stat label="Reactions rcvd" value={user.reactionsReceived.toLocaleString()} />
-        <Stat label="Attachments" value={user.attachmentCount.toLocaleString()} />
+      <div className="grid grid-cols-3 gap-2 text-sm">
+        <StatPill label="Avg words/msg" value={String(user.avgWordsPerMessage)} />
+        <StatPill label="Vocab size"    value={user.vocabSize.toLocaleString()} tooltip={vocabTooltip} />
+        <StatPill label="Peak hour"     value={peakLabel} />
+        <StatPill label="Night owl"     value={`${user.nightOwlPct}%`}
+          tooltip="% of messages sent between 12am and 4am" />
+        <StatPill label="Best day"      value={`${user.mostMessagesInDay} msgs`} tooltip={bestDayTooltip} />
+        <StatPill label="Longest streak" value={`${user.longestStreak} days`}   tooltip={streakTooltip} />
       </div>
 
       {/* Top words */}
@@ -70,24 +104,31 @@ export default function UserCard({ user, rank, totalMessages }: Props) {
         </ResponsiveContainer>
       </div>
 
-      {/* Longest message */}
-      {user.longestMessage && (
+      {/* Top emojis */}
+      {user.topEmojis.length > 0 && (
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Longest Message</p>
-          <p className="text-gray-300 text-xs italic leading-relaxed bg-gray-700/50 rounded-lg p-2">
-            "{truncated}"
-          </p>
+          <p className="text-xs text-gray-400 uppercase tracking-wide mb-2">Top Emojis</p>
+          <div className="flex flex-wrap gap-2">
+            {user.topEmojis.map(({ emoji, count }) => (
+              <div key={emoji}
+                className="flex items-center gap-1 bg-gray-700/60 rounded-lg px-2 py-1">
+                <span className="text-base leading-none">{emoji}</span>
+                <span className="text-gray-300 text-xs">{count}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
-    </div>
-  );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="bg-gray-700/50 rounded-lg px-3 py-2">
-      <p className="text-gray-400 text-xs">{label}</p>
-      <p className="text-white text-sm font-medium">{value}</p>
+      {/* Footer stats */}
+      <div className="flex gap-4 text-xs text-gray-500">
+        {user.reactionsReceived > 0 && (
+          <span>{user.reactionsReceived.toLocaleString()} reactions received</span>
+        )}
+        {user.totalEmojis > 0 && (
+          <span>{user.totalEmojis.toLocaleString()} emojis sent</span>
+        )}
+      </div>
     </div>
   );
 }
