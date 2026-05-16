@@ -16,6 +16,8 @@ export interface UserStats {
   reactionsReceived: number;
   hourlyActivity: number[];
   monthlyActivity: Record<string, number>;
+  dowActivity: number[];        // index 0 (Sun) – 6 (Sat)
+  moyActivity: number[];        // index 0 (Jan) – 11 (Dec)
   nightOwlPct: number;
   mostMessagesInDay: number;
   bestDayDate: string;        // ISO date of their highest message day
@@ -131,6 +133,8 @@ export function processMessages(messages: DiscordMessage[], meta: ChannelMeta): 
 
   const users: UserStats[] = Object.values(byCanonical).map(({ identity, avatarUrl, msgs }) => {
     const hourlyActivity = Array(24).fill(0);
+    const dowActivity    = Array(7).fill(0);
+    const moyActivity    = Array(12).fill(0);
     const monthlyActivity: Record<string, number> = {};
     const dailyCounts: Record<string, number> = {};
     const activeDays = new Set<string>();
@@ -150,6 +154,8 @@ export function processMessages(messages: DiscordMessage[], meta: ChannelMeta): 
       const date = new Date(msg.timestamp);
       const hour = date.getHours();
       hourlyActivity[hour]++;
+      dowActivity[date.getDay()]++;
+      moyActivity[date.getMonth()]++;
       if (hour >= 0 && hour < 4) nightOwlMessages++;
 
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -189,6 +195,8 @@ export function processMessages(messages: DiscordMessage[], meta: ChannelMeta): 
       avatarUrl,
       isBot: identity.canonicalId === 'bots',
       messageCount: msgs.length,
+      dowActivity,
+      moyActivity,
       avgWordsPerMessage: msgs.length > 0 ? Math.round((totalWords / msgs.length) * 10) / 10 : 0,
       vocabSize: vocab.size,
       topWords: topWords(msgs),
