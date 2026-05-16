@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
 import { UserStats } from '../../utils/stats';
 
 interface Props {
@@ -7,7 +7,7 @@ interface Props {
 }
 
 type View    = 'hour' | 'dow' | 'moy';
-type Display = 'heatmap' | 'histogram';
+type Display = 'heatmap' | 'line';
 
 const HOUR_LABELS = Array.from({ length: 24 }, (_, i) => {
   const h = i % 12 || 12;
@@ -50,9 +50,14 @@ export default function ActivityHeatmap({ users }: Props) {
   const realUsers = users.filter(u => !u.isBot);
   const labels = getLabels(view);
 
+  // Normalize each user to % of their own total so shapes are comparable
   const histogramData = labels.map((label, i) => {
     const point: Record<string, string | number> = { label };
-    for (const u of realUsers) point[u.nickname] = getData(u, view)[i];
+    for (const u of realUsers) {
+      const data = getData(u, view);
+      const total = data.reduce((s, v) => s + v, 0);
+      point[u.nickname] = total > 0 ? Math.round((data[i] / total) * 1000) / 10 : 0;
+    }
     return point;
   });
 
@@ -61,18 +66,18 @@ export default function ActivityHeatmap({ users }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h2 className="text-lg font-semibold text-white">Activity Heatmap</h2>
+          <h2 className="text-lg font-semibold text-white">Activity</h2>
           <p className="text-gray-400 text-sm">Who's active when?</p>
         </div>
         <div className="flex items-center gap-3">
           {/* Display toggle */}
           <div className="flex gap-1 bg-gray-700/50 rounded-lg p-1">
-            {(['heatmap', 'histogram'] as Display[]).map(d => (
-              <button key={d} onClick={() => setDisplay(d)}
-                className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
-                  display === d ? 'bg-gray-600 text-white' : 'text-gray-400 hover:text-white'
+            {([['heatmap', 'Heatmap'], ['line', 'Line']] as [Display, string][]).map(([id, label]) => (
+              <button key={id} onClick={() => setDisplay(id)}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  display === id ? 'bg-gray-600 text-white' : 'text-gray-400 hover:text-white'
                 }`}>
-                {d}
+                {label}
               </button>
             ))}
           </div>
@@ -130,30 +135,36 @@ export default function ActivityHeatmap({ users }: Props) {
             </tbody>
           </table>
         </div>
-      ) : (
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={histogramData} margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
-            <XAxis dataKey="label" tick={{ fill: '#9da2aa', fontSize: 11 }} />
-            <YAxis tick={{ fill: '#9da2aa', fontSize: 11 }} />
-            <Tooltip
-              contentStyle={{ background: '#2b2d31', border: 'none', borderRadius: 8 }}
-              labelStyle={{ color: '#dcddde' }}
-              wrapperStyle={{ zIndex: 50 }}
-            />
-            <Legend
-              onClick={data => toggleSeries(data.dataKey as string)}
-              formatter={name => (
-                <span style={{ color: hidden.has(name as string) ? '#4b5563' : '#dcddde', cursor: 'pointer' }}>
-                  {name}
-                </span>
-              )}
-            />
-            {realUsers.map(u => (
-              <Bar key={u.id} dataKey={u.nickname} fill={u.color} stackId="a"
-                isAnimationActive={false} hide={hidden.has(u.nickname)} />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
+      ) : display === 'line' && (
+        <>
+          <p className="text-gray-500 text-xs mb-3">% of each person's messages — normalized so habits are comparable regardless of volume</p>
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={histogramData} margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#3f4147" />
+              <XAxis dataKey="label" tick={{ fill: '#9da2aa', fontSize: 11 }} />
+              <YAxis tick={{ fill: '#9da2aa', fontSize: 11 }} tickFormatter={v => `${v}%`} />
+              <Tooltip
+                contentStyle={{ background: '#2b2d31', border: 'none', borderRadius: 8 }}
+                labelStyle={{ color: '#dcddde' }}
+                formatter={(v: unknown) => [`${v}%`, '']}
+                wrapperStyle={{ zIndex: 50 }}
+              />
+              <Legend
+                onClick={data => toggleSeries(data.dataKey as string)}
+                formatter={name => (
+                  <span style={{ color: hidden.has(name as string) ? '#4b5563' : '#dcddde', cursor: 'pointer' }}>
+                    {name}
+                  </span>
+                )}
+              />
+              {realUsers.map(u => (
+                <Line key={u.id} type="monotone" dataKey={u.nickname}
+                  stroke={u.color} strokeWidth={2} dot={false}
+                  isAnimationActive={false} hide={hidden.has(u.nickname)} />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </>
       )}
     </div>
   );
